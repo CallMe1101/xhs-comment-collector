@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>XHS Collector Pro - Offline Test Sandbox</title>
+<style>
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f5f7; }
+  .bg-feed { position: fixed; top: 10px; left: 10px; width: 220px; background: #fff; padding: 10px; border-radius: 8px; opacity: 0.5; font-size: 12px; }
+  .test-toolbar { position: fixed; top: 10px; left: 250px; z-index: 1000; display: flex; gap: 8px; background: #1e293b; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 12px; align-items: center; }
+  .test-toolbar button { background: #3b82f6; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+  .note-detail-mask { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #noteContainer.note-container {
+    pointer-events: auto; display: flex; width: 920px; height: 640px; background: #fff;
+    border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.14); overflow: hidden; margin-top: 30px;
+  }
+  .media-container { width: 420px; background: #f1f5f9; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; color: #475569; }
+  #export-log { width: 100%; height: 480px; overflow: auto; background: #0f172a; color: #e2e8f0; font-family: Consolas, monospace; font-size: 11px; padding: 10px; border-radius: 8px; white-space: pre-wrap; margin-top: 10px; }
+  .interaction-container { flex: 1; display: flex; flex-direction: column; height: 100%; min-width: 0; }
+  .author-container { padding: 14px 18px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; }
+  .author-container .username { font-weight: 600; font-size: 14px; color: #1f2329; }
+  .note-scroller { flex: 1; overflow-y: auto; padding: 16px 18px; }
+  #detail-title.title { margin: 0 0 10px; font-size: 18px; color: #1f2329; }
+  #detail-desc.desc { font-size: 14px; line-height: 1.65; color: #333; margin-bottom: 10px; }
+  #detail-desc a.tag { color: #13386c; text-decoration: none; margin-right: 6px; }
+  .bottom-container { font-size: 12px; color: #999; padding-bottom: 14px; border-bottom: 1px solid #f0f0f0; margin-bottom: 14px; }
+  .comments-container .total { font-size: 13px; color: #666; margin-bottom: 12px; }
+  .parent-comment { padding: 10px 0; border-bottom: 1px solid #f5f5f5; }
+  .comment-item { margin-bottom: 8px; }
+  .comment-item-sub { margin-left: 26px; padding-left: 10px; border-left: 2px solid #f0f0f0; font-size: 13px; }
+  .author-wrapper { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .author-wrapper .name { font-size: 13px; color: #666; text-decoration: none; font-weight: 500; }
+  .tag.xhs-tag-author { font-size: 10px; background: #fff0f2; color: #ff2442; padding: 1px 5px; border-radius: 4px; }
+  .labels .top { font-size: 10px; background: #eef2ff; color: #4338ca; padding: 1px 5px; border-radius: 4px; }
+  .content .note-text { font-size: 13.5px; color: #222; line-height: 1.5; }
+  .info { display: flex; justify-content: space-between; font-size: 11.5px; color: #999; margin-top: 4px; }
+  .info .interactions { display: flex; gap: 12px; }
+  .show-more { margin-left: 26px; font-size: 12.5px; color: #13386c; cursor: pointer; padding: 4px 0; font-weight: 500; }
+  .show-more:hover { text-decoration: underline; }
+  .end-container { text-align: center; padding: 18px 0; font-size: 12px; color: #aaa; }
+  .engage-bar-container { padding: 12px 18px; border-top: 1px solid #f0f0f0; display: flex; gap: 20px; font-size: 13px; color: #333; background: #fff; }
+</style>
+</head>
+<body>
+
+<div class="bg-feed">
+  <div class="title">背景信息流干扰标题（不应被抓取）</div>
+  <div class="desc">背景信息流干扰正文</div>
+</div>
+
+<div class="test-toolbar">
+  <span>XHS Collector Pro 测试沙盒</span>
+  <button id="btn-switch-post-b">模拟 SPA 切换到笔记 B</button>
+  <button id="btn-switch-post-a">切回笔记 A</button>
+</div>
+
+<div class="note-detail-mask undertake-ssr">
+  <div id="noteContainer" class="note-container">
+    <div class="media-container">
+      <div style="font-weight:700;font-size:13px;">导出内容实时拦截预览</div>
+      <div id="export-log">等待点击导出或复制…</div>
+    </div>
+    <div class="interaction-container">
+      <div class="author-container">
+        <div class="author-wrapper"><div class="info"><a class="name"><span class="username" id="mock-author">momo</span></a></div></div>
+      </div>
+      <div class="note-scroller" id="mock-scroller">
+        <div class="note-content">
+          <h1 id="detail-title" class="title"></h1>
+          <div id="detail-desc" class="desc"></div>
+          <div class="bottom-container"><div class="bottom-left"><span class="date" id="mock-date"></span></div></div>
+        </div>
+        <div class="comments-el">
+          <div class="comments-container">
+            <div class="total" id="mock-total"></div>
+            <div class="list-container" id="mock-root-list"></div>
+            <div class="end-container" id="mock-end" style="display:none;">- THE END -</div>
+          </div>
+        </div>
+      </div>
+      <div class="interactions engage-bar">
+        <div class="engage-bar-container">
+          <div class="interact-container" style="display:flex;gap:18px;">
+            <span class="like-wrapper">👍 <span class="count" id="mock-likes">0</span></span>
+            <span class="collect-wrapper">⭐ <span class="count" id="mock-collects">0</span></span>
+            <span class="chat-wrapper">💬 <span class="count" id="mock-chats">0</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.__CAPTURED_EXPORTS__ = [];
+  const origCreateObjUrl = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = function(blob) {
+    if (blob instanceof Blob) {
+      blob.text().then(txt => {
+        window.__CAPTURED_EXPORTS__.push({ type: blob.type, size: blob.size, preview: txt });
+        const log = document.getElementById('export-log');
+        log.textContent = `[捕获导出 ${blob.type} | ${txt.length} 字符]\n` + '='.repeat(36) + '\n' + txt;
+      });
+    }
+    return origCreateObjUrl(blob);
+  };
+
+  const POSTS = {
+    A: {
+      path: '/explore/6a13f4a20000000035023df9?xsec_token=DEMO_A',
+      title: '某款桌搭好物三个月真实体验',
+      author: 'momo',
+      descHtml: '<span class="note-text">实测三个月的优缺点整理如下！<br>日常放包里带着出门也很轻便 <img class="note-content-emoji" alt="[棒R]" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="> 办公娱乐都很顺手。<a id="hash-tag" class="tag">#好物分享</a> <a id="hash-tag" class="tag">#桌面改造</a> <a id="hash-tag" class="tag">#实测体验</a></span>',
+      date: '12-20 浙江',
+      likes: '328', collects: '196', total: 17,
+      batches: [
+        [
+          {
+            id: 'comment-a1', user: '小橘子', isAuthor: false, isTop: true, like: '25', reply: '5', date: '12-20', loc: '上海',
+            text: '请问这款日常带着出门重不重？',
+            initialSubs: [
+              { id: 'comment-a1-s1', user: 'momo', isAuthor: true, like: '18', date: '12-20', loc: '浙江', text: '回复 小橘子 : 放电脑包里没什么负担！' }
+            ],
+            extraSubPages: [
+              [
+                { id: 'comment-a1-s2', user: 'momo', isAuthor: false, like: '2', date: '12-20', loc: '广东', text: '路人同名 momo 路过，同款质感确实不错' },
+                { id: 'comment-a1-s3', user: '阿花', isAuthor: false, like: '9', date: '12-21', loc: '北京', text: '建议买浅色款，耐看很多' }
+              ],
+              [
+                { id: 'comment-a1-s4', user: 'momo', isAuthor: true, like: '0', date: '12-21', loc: '浙江', text: '作者低赞补充：活动价入手很划算' },
+                { id: 'comment-a1-s5', user: '小橘子', isAuthor: false, like: '1', date: '12-21', loc: '上海', text: '收到谢谢分享！' }
+              ]
+            ]
+          },
+          { id: 'comment-a2', user: '用户一号', isAuthor: false, like: '12', reply: '回复', date: '12-20', loc: '江苏', text: '用了半年整体稳定，记得定期擦拭表面。', initialSubs: [], extraSubPages: [] },
+          { id: 'comment-a3', user: '路人甲', isAuthor: false, like: '赞', reply: '回复', date: '12-20', loc: '四川', text: '蹲一个后续续航实测', initialSubs: [], extraSubPages: [] },
+          { id: 'comment-a4', user: '体验官', isAuthor: false, like: '7', reply: '回复', date: '12-21', loc: '北京', text: '多设备切换挺顺滑的。', initialSubs: [], extraSubPages: [] }
+        ],
+        [
+          { id: 'comment-a5', user: '可乐加冰', isAuthor: false, like: '15', reply: '回复', date: '12-21', loc: '湖北', text: '浅色版本搭配极简桌面非常和谐。', initialSubs: [], extraSubPages: [] },
+          {
+            id: 'comment-a6', user: '小王', isAuthor: false, like: '6', reply: '2', date: '12-21', loc: '山东',
+            text: '连接延迟怎么样？',
+            initialSubs: [],
+            extraSubPages: [
+              [
+                { id: 'comment-a6-s1', user: 'momo', isAuthor: true, like: '10', date: '12-21', loc: '浙江', text: '回复 小王 : 日常办公基本无感延迟！' },
+                { id: 'comment-a6-s2', user: '小白', isAuthor: false, like: '赞', date: '12-22', loc: '福建', text: '休眠唤醒偶发慢一拍' }
+              ]
+            ]
+          },
+          { id: 'comment-a7', user: '双系统用户', isAuthor: false, like: '3', reply: '回复', date: '12-22', loc: '上海', text: 'Win 和 Mac 切换挺方便的。', initialSubs: [], extraSubPages: [] }
+        ],
+        [
+          { id: 'comment-a8', user: '极简控', isAuthor: false, like: '20', reply: '回复', date: '12-22', loc: '广东', text: '做工细节对得起价位。', initialSubs: [], extraSubPages: [] },
+          { id: 'comment-a9', user: '省钱党', isAuthor: false, like: '8', reply: '回复', date: '12-22', loc: '河南', text: '大促叠加券到手性价比高。', initialSubs: [], extraSubPages: [] },
+          { id: 'comment-a10', user: '尾楼测试员', isAuthor: false, like: '11', reply: '回复', date: '12-23', loc: '浙江', text: '这是滚动到底部才懒加载出来的最后一楼评论！', initialSubs: [], extraSubPages: [] }
+        ]
+      ]
+    },
+    B: {
+      path: '/explore/6b9999990000000011223344?xsec_token=DEMO_B',
+      title: '轻薄本日常配件整理清单',
+      author: '小陈',
+      descHtml: '<span class="note-text">出差只带这几样，书包轻了一半！<a id="hash-tag" class="tag">#数码配件</a> <a id="hash-tag" class="tag">#轻装出行</a></span>',
+      date: '12-23 北京',
+      likes: '88', collects: '42', total: 2,
+      batches: [[
+        { id: 'comment-b1', user: '小陈', isAuthor: true, like: '5', reply: '回复', date: '12-23', loc: '北京', text: '清单里的充电头也很推荐！', initialSubs: [], extraSubPages: [] },
+        { id: 'comment-b2', user: '围观群众', isAuthor: false, like: '3', reply: '回复', date: '12-23', loc: '上海', text: '笔记 B 的独立评论，切帖后不应残留笔记 A 的数据。', initialSubs: [], extraSubPages: [] }
+      ]]
+    }
+  };
+
+  let curKey = 'A';
+  let loadedBatchIdx = 0;
+
+  function renderSub(s) {
+    return `
+      <div class="comment-item comment-item-sub" id="${s.id}">
+        <div class="comment-inner-container"><div class="right">
+          <div class="author-wrapper">
+            <div class="author"><a class="name">${s.user}</a>${s.isAuthor ? '<span class="tag xhs-tag-author">作者</span>' : ''}</div>
+          </div>
+          <div class="content"><span class="note-text">${s.text}</span></div>
+          <div class="info">
+            <div class="date"><span>${s.date}</span><span class="location">${s.loc}</span></div>
+            <div class="interactions"><div class="like"><span class="like-wrapper"><span class="count">${s.like}</span></span></div><div class="reply"><span class="count">回复</span></div></div>
+          </div>
+        </div></div>
+      </div>`;
+  }
+
+  function renderParent(c) {
+    const wrap = document.createElement('div');
+    wrap.className = 'parent-comment';
+    wrap.innerHTML = `
+      <div class="comment-item" id="${c.id}">
+        <div class="comment-inner-container"><div class="right">
+          <div class="author-wrapper">
+            <div class="author"><a class="name">${c.user}</a>${c.isAuthor ? '<span class="tag xhs-tag-author">作者</span>' : ''}</div>
+            ${c.isTop ? '<div class="labels"><span class="top">置顶评论</span></div>' : ''}
+          </div>
+          <div class="content"><span class="note-text">${c.text}</span></div>
+          <div class="info">
+            <div class="date"><span>${c.date}</span><span class="location">${c.loc}</span></div>
+            <div class="interactions"><div class="like"><span class="like-wrapper"><span class="count">${c.like}</span></span></div><div class="reply"><span class="count">${c.reply}</span></div></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="reply-container"><div class="list-container">${(c.initialSubs || []).map(renderSub).join('')}</div></div>
+    `;
+
+    if (c.extraSubPages && c.extraSubPages.length) {
+      const replyBox = wrap.querySelector('.reply-container');
+      const subList = replyBox.querySelector('.list-container');
+      const totalExtra = c.extraSubPages.reduce((acc, p) => acc + p.length, 0);
+      const btn = document.createElement('div');
+      btn.className = 'show-more';
+      btn.textContent = `展开 ${totalExtra} 条回复`;
+      let page = 0;
+      btn.addEventListener('click', () => {
+        if (page < c.extraSubPages.length) {
+          c.extraSubPages[page].forEach(sub => subList.insertAdjacentHTML('beforeend', renderSub(sub)));
+          page++;
+          btn.textContent = page < c.extraSubPages.length ? '展开更多回复' : '收起';
+        }
+      });
+      replyBox.appendChild(btn);
+    }
+    return wrap;
+  }
+
+  function loadPost(key) {
+    curKey = key;
+    loadedBatchIdx = 0;
+    const p = POSTS[key];
+    history.pushState({ key }, '', p.path);
+    document.getElementById('mock-author').textContent = p.author;
+    document.getElementById('detail-title').textContent = p.title;
+    document.getElementById('detail-desc').innerHTML = p.descHtml;
+    document.getElementById('mock-date').textContent = p.date;
+    document.getElementById('mock-likes').textContent = p.likes;
+    document.getElementById('mock-collects').textContent = p.collects;
+    document.getElementById('mock-chats').textContent = String(p.total);
+    document.getElementById('mock-total').textContent = `共 ${p.total} 条评论`;
+    const list = document.getElementById('mock-root-list');
+    list.innerHTML = '';
+    const endEl = document.getElementById('mock-end');
+    endEl.style.display = 'none';
+    document.getElementById('mock-scroller').scrollTop = 0;
+
+    p.batches[0].forEach(c => list.appendChild(renderParent(c)));
+    if (p.batches.length === 1) endEl.style.display = 'block';
+  }
+
+  document.getElementById('mock-scroller').addEventListener('scroll', function() {
+    const p = POSTS[curKey];
+    if (loadedBatchIdx + 1 >= p.batches.length) return;
+    if (this.scrollTop + this.clientHeight >= this.scrollHeight - 40) {
+      loadedBatchIdx++;
+      const list = document.getElementById('mock-root-list');
+      p.batches[loadedBatchIdx].forEach(c => list.appendChild(renderParent(c)));
+      if (loadedBatchIdx + 1 >= p.batches.length) {
+        document.getElementById('mock-end').style.display = 'block';
+      }
+    }
+  });
+
+  document.getElementById('btn-switch-post-b').onclick = () => loadPost('B');
+  document.getElementById('btn-switch-post-a').onclick = () => loadPost('A');
+
+  loadPost('A');
+</script>
+<script src="/xhs_pro.user.js"></script>
+</body>
+</html>
